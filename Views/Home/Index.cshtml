@@ -1,0 +1,70 @@
+﻿@{
+    ViewData["Title"] = "MusicWebPlayer3";
+}
+
+<style>
+    body {
+        margin: 0;
+        min-height: 100vh;
+        background: linear-gradient(-45deg, #0b0c10, #1f3b73, #121317, #202a44);
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+        color: #e0e0e0;
+        font-family: 'Roboto', sans-serif;
+    }
+
+    @@keyframes gradientShift {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+</style>
+
+<div class="text-center mt-5">
+    <h1 class="display-4">🎵 MusicWebPlayer</h1>
+    <p class="lead">Tu reproductor de música web personalizado</p>
+    <hr class="my-4">
+    <p>Disfruta de tu música favorita con una interfaz moderna y fácil de usar.</p>
+    <!-- Botón modificado: ya no redirige directamente -->
+    <a class="btn btn-primary btn-lg" asp-controller="Music" asp-action="Access" role="button">
+        <i class="fas fa-play me-2"></i>Ir al Reproductor
+    </a>
+</div>
+
+<div class="row mt-5">
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-music fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Múltiples Formatos</h5>
+                <p class="card-text">Soporta MP3, WAV, OGG, M4A y FLAC</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-list fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Lista de Reproducción</h5>
+                <p class="card-text">Organiza y reproduce tus canciones favoritas</p>
+            </div>
+        </div>
+    </div>
+    <div class="col-md-4">
+        <div class="card h-100">
+            <div class="card-body text-center">
+                <i class="fas fa-mobile-alt fa-3x text-primary mb-3"></i>
+                <h5 class="card-title">Responsive</h5>
+                <p class="card-text">Funciona perfectamente en cualquier dispositivo</p>
+            </div>
+        </div>
+    </div>
+</div>

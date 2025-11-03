@@ -1,0 +1,50 @@
+<Project Sdk="Microsoft.NET.Sdk.Web">
+
+  <PropertyGroup>
+    <TargetFramework>net8.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <Compile Remove="USBApp\**" />
+    <Content Remove="USBApp\**" />
+    <EmbeddedResource Remove="USBApp\**" />
+    <None Remove="USBApp\**" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <Content Remove="wwwroot\videos\Afrosound - En Mar de Emociones.mp4" />
+    <Content Remove="wwwroot\videos\Alexis &amp; Fido - Mala Conducta ft. Franco El Gorila.mp4" />
+    <Content Remove="wwwroot\videos\Daddy YankeeE - Somos de Calle Remix.mp4" />
+    <Content Remove="wwwroot\videos\Darude - Sandstorm.mp4" />
+    <Content Remove="wwwroot\videos\Disturbed - Down With The Sickness.mp4" />
+    <Content Remove="wwwroot\videos\Don Omar - Ronca.mp4" />
+    <Content Remove="wwwroot\videos\Hector El Father - Aqui no hay miedo.mp4" />
+    <Content Remove="wwwroot\videos\Lautsprecher - Omnibus.mp4" />
+    <Content Remove="wwwroot\videos\Metallica - One.mp4" />
+    <Content Remove="wwwroot\videos\Metallica - Orion.mp4" />
+    <Content Remove="wwwroot\videos\No Quiere Amor - Lenny Tavárez Ft Farruko.mp4" />
+    <Content Remove="wwwroot\videos\Pink Floyd - Hey You.mp4" />
+    <Content Remove="wwwroot\videos\Pink Floyd - Wish You Were Here.mp4" />
+    <Content Remove="wwwroot\videos\Robbie Williams - Feel.mp4" />
+    <Content Remove="wwwroot\videos\The Prodigy - Smack My Bitch Up.mp4" />
+    <Content Remove="wwwroot\videos\Victor Valverde x JR Torres - El Mayor de Los Ranas.mp4" />
+    <Content Remove="wwwroot\videos\Xavi, Manuel Turizo - En Privado.mp4" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <None Remove="USBApp.zip" />
+  </ItemGroup>
+
+  <!-- Paquetes opcionales que sí existen y puedes usar -->
+  <ItemGroup>
+    <!-- Ejemplo: soporte a Razor Pages -->
+    <PackageReference Include="Microsoft.AspNetCore.Mvc.Razor.RuntimeCompilation" Version="8.0.0-preview.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <Folder Include="wwwroot\sonidos\" />
+    <Folder Include="wwwroot\videos\" />
+  </ItemGroup>
+
+</Project>

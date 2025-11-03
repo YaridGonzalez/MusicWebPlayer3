@@ -1,0 +1,2042 @@
+@{
+    ViewData["Title"] = "Reproductor de Música";
+}
+<style>
+    /* Efecto de lluvia de corazones */
+    .heart-rain {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        pointer-events: none;
+        z-index: 10000;
+    }
+
+        .heart-rain .heart {
+            position: absolute;
+            font-size: 20px;
+            color: #ff4d4d;
+            opacity: 0;
+            user-select: none;
+            animation: fall linear forwards;
+        }
+
+    @@keyframes fall {
+        0%
+
+    {
+        transform: translateY(-20px) rotate(0deg);
+        opacity: 1;
+    }
+
+    100% {
+        transform: translateY(100vh) rotate(360deg);
+        opacity: 0;
+    }
+
+    }
+    /* Animación de latido para el corazón */
+    .beating-heart {
+        color: #ff4d4d;
+        animation: heartbeat 1.5s infinite;
+    }
+
+    @@keyframes heartbeat {
+        0% {
+            transform: scale(1);
+        }
+
+        14% {
+            transform: scale(1.1);
+        }
+
+        28% {
+            transform: scale(1);
+        }
+
+        42% {
+            transform: scale(1.1);
+        }
+
+        70% {
+            transform: scale(1);
+        }
+    }
+
+    body {
+        background: linear-gradient(-45deg, #0b0c10, #1f3b73, #121317, #202a44);
+        background-size: 400% 400%;
+        animation: gradientShift 15s ease infinite;
+        color: #fff;
+        font-family: 'Roboto', sans-serif;
+        margin: 0;
+    }
+
+    @@keyframes gradientShift {
+        0% {
+            background-position: 0% 50%;
+        }
+
+        50% {
+            background-position: 100% 50%;
+        }
+
+        100% {
+            background-position: 0% 50%;
+        }
+    }
+
+    .navbar {
+        padding: 0.3rem 1rem;
+        min-height: 40px;
+        background-color: #121317;
+    }
+
+    .navbar-brand, .navbar-nav .nav-link {
+        color: #fff !important;
+    }
+
+    .card.bg-player {
+        background: rgba(25,40,70,0.85);
+        border: 1px solid rgba(0,123,255,0.2);
+        color: #fff;
+        box-shadow: 0 0 10px rgba(0,123,255,0.2);
+        display: flex;
+        flex-direction: column;
+        height: 70vh;
+    }
+
+        .card.bg-player .card-header {
+            background-color: rgba(0,123,255,0.3);
+            border-bottom: 1px solid rgba(0,123,255,0.2);
+            color: #fff;
+            flex-shrink: 0;
+        }
+
+    #playlist {
+        flex: 1;
+        overflow-y: auto;
+        padding-right: 6px;
+    }
+
+        #playlist::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        #playlist::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        #playlist::-webkit-scrollbar-thumb {
+            background: rgba(0, 123, 255, 0.4);
+            border-radius: 3px;
+        }
+
+            #playlist::-webkit-scrollbar-thumb:hover {
+                background: rgba(0, 123, 255, 0.7);
+            }
+
+    #playlist {
+        scrollbar-width: thin;
+        scrollbar-color: rgba(0, 123, 255, 0.4) transparent;
+    }
+
+    .list-group-item {
+        background-color: transparent;
+        border: none;
+        color: #fff;
+        font-weight: 500;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 10px 15px;
+        transition: background-color 0.2s ease, color 0.2s ease;
+        cursor: pointer;
+    }
+
+        .list-group-item:hover, .list-group-item.active {
+            background-color: rgba(0,123,255,0.25);
+        }
+
+    .video-item, .tv-item, .local-item, .local-video-item, .vignette-item {
+        justify-content: space-between;
+        align-items: center;
+    }
+
+    .video-title, .tv-title, .local-title, .local-video-title, .vignette-title {
+        flex: 1;
+        text-align: left;
+        padding-right: 10px;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .btn-remove-video, .btn-remove-local, .btn-remove-local-video {
+        color: #ff6b6b;
+        background: none;
+        border: none;
+        font-size: 0.9rem;
+        cursor: pointer;
+        opacity: 0.7;
+        transition: opacity 0.2s;
+    }
+
+        .btn-remove-video:hover, .btn-remove-local:hover, .btn-remove-local-video:hover {
+            opacity: 1;
+            color: #ff0000;
+        }
+
+    .vignette-controls {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+
+    .vignette-interval {
+        width: 70px;
+        background: #1f3b73;
+        border: 1px solid rgba(0,123,255,0.4);
+        color: white;
+        padding: 4px 6px;
+        border-radius: 4px;
+        text-align: center;
+    }
+
+    .card.bg-main {
+        background: rgba(18,20,30,0.9);
+        border: 1px solid rgba(0,123,255,0.2);
+        box-shadow: 0 0 15px rgba(0,123,255,0.3);
+        height: 70vh;
+        display: flex;
+        flex-direction: column;
+    }
+
+    .album-cover-container {
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        margin-bottom: 20px;
+    }
+
+    .album-cover {
+        width: 180px;
+        height: 180px;
+        border-radius: 50%;
+        background: #1f3b73;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        box-shadow: 0 0 20px rgba(0,123,255,0.4);
+        transition: transform 0.5s ease;
+    }
+
+        .album-cover.playing {
+            transform: scale(1.05);
+        }
+
+    .visualizers-container {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+        margin-bottom: 10px;
+    }
+
+    canvas.audio-visualizer {
+        width: 100%;
+        height: 120px;
+        background-color: #0b0c10;
+        border-radius: 10px;
+        box-shadow: 0 0 10px rgba(0,123,255,0.2);
+        display: block;
+    }
+
+    .nav-tabs .nav-link {
+        color: #fff;
+    }
+
+        .nav-tabs .nav-link.active {
+            background-color: rgba(0,123,255,0.25);
+            color: #fff;
+        }
+
+    .tab-content {
+        margin-top: 15px;
+        flex: 1;
+        overflow-y: auto;
+    }
+
+    footer.footer {
+        background: #121317;
+        padding: 10px 15px;
+        text-align: right;
+        color: #fff;
+    }
+
+    .youtube-player, .tv-player, .local-video-player {
+        width: 100%;
+        height: 315px;
+        max-height: 60vh;
+        background: #000;
+        border-radius: 8px;
+    }
+
+    .video-controls, .tv-controls, .local-controls, .local-video-controls, .vignette-controls-main {
+        margin-top: 15px;
+    }
+
+    .local-music-header, .local-video-header, .vignette-header {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+    }
+    /* Encabezado de cliente en amarillo */
+    .cliente-header {
+        color: yellow !important;
+        font-weight: bold;
+        margin-top: 8px;
+        padding: 8px 15px;
+        border-top: 1px solid rgba(255,255,255,0.1);
+    }
+    /* Modal de cliente: forzar texto en negro */
+    #clientePlaylistModal .modal-content {
+        background-color: #fff;
+        color: #000;
+    }
+
+    #clientePlaylistModal .modal-title,
+    #clientePlaylistModal .form-label,
+    #clientePlaylistModal h6,
+    #clientePlaylistModal .list-group-item {
+        color: #000 !important;
+    }
+
+    #clientePlaylistModal .btn-close {
+        color: #000;
+    }
+
+    /* Scroll en resultados de búsqueda */
+    .resultados-scroll {
+        max-height: 300px;
+        overflow-y: auto;
+        padding-right: 8px;
+    }
+
+        .resultados-scroll::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        .resultados-scroll::-webkit-scrollbar-thumb {
+            background: rgba(0, 123, 255, 0.4);
+            border-radius: 3px;
+        }
+
+            .resultados-scroll::-webkit-scrollbar-thumb:hover {
+                background: rgba(0, 123, 255, 0.7);
+            }
+
+    /* Modal PIP por encima de otros modales */
+    #videoPreviewModal {
+        z-index: 1060 !important;
+    }
+
+        #videoPreviewModal .modal-backdrop {
+            z-index: 1059 !important;
+        }
+</style>
+<nav class="navbar navbar-expand-lg">
+    <ul class="navbar-nav ms-auto"></ul>
+</nav>
+<div class="container-fluid mt-2">
+    <div class="row">
+        <!-- Panel izquierdo: 70vh -->
+        <div class="col-md-4">
+            <div class="card bg-player">
+                <div class="card-header text-white d-flex justify-content-between align-items-center">
+                    <h5 class="mb-0" id="playlistTitle"><i class="fas fa-music me-2"></i>Home</h5>
+                </div>
+                <div class="list-group list-group-flush flex-grow-1 overflow-auto p-0" id="playlist"></div>
+            </div>
+        </div>
+        <!-- Panel derecho: 70vh -->
+        <div class="col-md-8">
+            <div class="card bg-main">
+                <div class="card-header bg-dark text-white">
+                    <ul class="nav nav-tabs card-header-tabs" id="playerTabs" role="tablist">
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link active" id="music-tab" data-bs-toggle="tab" data-bs-target="#music" type="button" role="tab">🌴🌊 Home</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="radio-tab" data-bs-toggle="tab" data-bs-target="#radio" type="button" role="tab">🌐 Radio</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="tv-tab" data-bs-toggle="tab" data-bs-target="#tv" type="button" role="tab">📶 TV</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="videos-tab" data-bs-toggle="tab" data-bs-target="#videos" type="button" role="tab">☁️ Videos</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="local-music-tab" data-bs-toggle="tab" data-bs-target="#local-music" type="button" role="tab">🎵 Mi Música</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="local-video-tab" data-bs-toggle="tab" data-bs-target="#local-video" type="button" role="tab">📺 Mis Videos</button>
+                        </li>
+                        <li class="nav-item" role="presentation">
+                            <button class="nav-link" id="vignettes-tab" data-bs-toggle="tab" data-bs-target="#vignettes" type="button" role="tab">⚙️ Viñetas</button>
+                        </li>
+                    </ul>
+                </div>
+                <div class="card-body text-center p-3 tab-content">
+                    <!-- Música -->
+                    <div class="tab-pane fade show active" id="music" role="tabpanel">
+                        <div class="mb-3">
+                            <h4 id="currentSongTitle" class="text-light">Selecciona una canción</h4>
+                            <p id="currentSongArtist" class="text-muted">-</p>
+                        </div>
+                        <div class="album-cover-container">
+                            <div class="album-cover" id="albumCover">
+                                <i class="fas fa-music fa-3x text-light"></i>
+                            </div>
+                        </div>
+                        <div class="player-controls mb-3">
+                            <div class="progress-container mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span id="currentTime" style="color: white;">0:00</span>
+                                    <span id="totalTime" style="color: white;">0:00</span>
+                                </div>
+                                <div id="progressContainer" class="progress" style="height: 6px; position: relative; cursor: pointer;">
+                                    <div class="progress-bar bg-primary" id="progressBar" style="width: 0%; height: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="control-buttons mb-2">
+                                <button class="btn btn-outline-light btn-sm me-2" id="prevBtn"><i class="fas fa-step-backward"></i></button>
+                                <button class="btn btn-primary btn-lg me-2" id="playPauseBtn"><i class="fas fa-play"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="nextBtn"><i class="fas fa-step-forward"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="stopBtn"><i class="fas fa-stop"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="repeatBtn"><i class="fas fa-repeat"></i></button>
+                                <button class="btn btn-outline-light btn-sm" id="shuffleBtn"><i class="fas fa-random"></i></button>
+                            </div>
+                            <div class="volume-controls mb-2">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-volume-down me-2"></i>
+                                    <input type="range" class="form-range" id="volumeSlider" min="0" max="100" value="50" style="width: 150px;">
+                                    <i class="fas fa-volume-up ms-2"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="visualizers-container">
+                            <canvas id="audioVisualizer" class="audio-visualizer"></canvas>
+                            <canvas id="audioVisualizer2" class="audio-visualizer"></canvas>
+                        </div>
+                        <audio id="audioPlayer" preload="none"></audio>
+                    </div>
+                    <!-- Radios -->
+                    <div class="tab-pane fade" id="radio" role="tabpanel">
+                        <h5 class="text-light mb-3">Radios en línea</h5>
+                        <audio id="radioPlayer" controls class="mt-3" style="width: 100%;"></audio>
+                    </div>
+                    <!-- TV en línea -->
+                    <div class="tab-pane fade" id="tv" role="tabpanel">
+                        <h4 id="currentTvTitle" class="text-light mb-3">Selecciona un canal</h4>
+                        <div class="ratio ratio-16x9">
+                            <video id="tvPlayer" class="tv-player" controls></video>
+                        </div>
+                    </div>
+                    <!-- Videos -->
+                    <div class="tab-pane fade" id="videos" role="tabpanel">
+                        <h4 id="currentVideoTitle" class="text-light mb-3">Selecciona un video</h4>
+                        <div class="mb-3">
+                            <button class="btn btn-outline-success btn-sm me-2" id="saveVideoListBtn">
+                                <i class="fas fa-save"></i> Guardar Lista
+                            </button>
+                            <button class="btn btn-outline-info btn-sm me-2" id="loadVideoListBtn">
+                                <i class="fas fa-folder-open"></i> Cargar Lista
+                            </button>
+                            <button class="btn btn-outline-primary btn-sm me-2" id="addVideoBtn">
+                                <i class="fas fa-plus"></i> Agregar Enlace
+                            </button>
+                            <button class="btn btn-outline-secondary btn-sm" onclick="new bootstrap.Modal(document.getElementById('clientePlaylistModal')).show();">
+                                <i class="fab fa-youtube"></i> Seleccionar de YouTube
+                            </button>
+                            <!-- Botón "Limpiar lista" -->
+                            <button class="btn btn-outline-danger btn-sm" id="clearVideoListBtn">
+                                <i class="fas fa-trash"></i> Limpiar lista
+                            </button>
+                        </div>
+                        <div class="ratio ratio-16x9">
+                            <div id="youtubePlayer" class="youtube-player"></div>
+                        </div>
+                        <div class="video-controls">
+                            <button class="btn btn-outline-light btn-sm me-2" id="videoPrevBtn"><i class="fas fa-step-backward"></i></button>
+                            <button class="btn btn-outline-light btn-sm me-2" id="videoNextBtn"><i class="fas fa-step-forward"></i></button>
+                            <button class="btn btn-outline-light btn-sm me-2" id="videoRepeatBtn"><i class="fas fa-repeat"></i></button>
+                        </div>
+                    </div>
+                    <!-- Mi Reproductor de Música -->
+                    <div class="tab-pane fade" id="local-music" role="tabpanel">
+                        <div class="local-music-header mb-3">
+                            <h4 class="text-light mb-0">Mi Reproductor de Música</h4>
+                            <div>
+                                <button class="btn btn-sm btn-outline-success me-2" id="saveLocalMusicListBtn">
+                                    <i class="fas fa-save"></i> Guardar Lista
+                                </button>
+                                <button class="btn btn-sm btn-outline-info me-2" id="loadLocalMusicListBtn">
+                                    <i class="fas fa-folder-open"></i> Cargar Lista
+                                </button>
+                                <button class="btn btn-sm btn-outline-light" id="selectLocalFilesBtn">
+                                    <i class="fas fa-folder-open"></i> Seleccionar archivos
+                                </button>
+                            </div>
+                        </div>
+                        <div class="album-cover-container">
+                            <div class="album-cover" id="localAlbumCover">
+                                <i class="fas fa-music fa-3x text-light"></i>
+                            </div>
+                        </div>
+                        <div class="player-controls mb-3">
+                            <div class="progress-container mb-2">
+                                <div class="d-flex justify-content-between small mb-1">
+                                    <span id="localCurrentTime" style="color: white;">0:00</span>
+                                    <span id="localTotalTime" style="color: white;">0:00</span>
+                                </div>
+                                <div id="localProgressContainer" class="progress" style="height: 6px; position: relative; cursor: pointer;">
+                                    <div class="progress-bar bg-primary" id="localProgressBar" style="width: 0%; height: 100%;"></div>
+                                </div>
+                            </div>
+                            <div class="control-buttons mb-2">
+                                <button class="btn btn-outline-light btn-sm me-2" id="localPrevBtn"><i class="fas fa-step-backward"></i></button>
+                                <button class="btn btn-primary btn-lg me-2" id="localPlayPauseBtn"><i class="fas fa-play"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="localNextBtn"><i class="fas fa-step-forward"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="localStopBtn"><i class="fas fa-stop"></i></button>
+                                <button class="btn btn-outline-light btn-sm me-2" id="localRepeatBtn"><i class="fas fa-repeat"></i></button>
+                                <button class="btn btn-outline-light btn-sm" id="localShuffleBtn"><i class="fas fa-random"></i></button>
+                            </div>
+                            <div class="volume-controls mb-2">
+                                <div class="d-flex align-items-center justify-content-center">
+                                    <i class="fas fa-volume-down me-2"></i>
+                                    <input type="range" class="form-range" id="localVolumeSlider" min="0" max="100" value="50" style="width: 150px;">
+                                    <i class="fas fa-volume-up ms-2"></i>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="visualizers-container">
+                            <canvas id="localAudioVisualizer" class="audio-visualizer"></canvas>
+                            <canvas id="localAudioVisualizer2" class="audio-visualizer"></canvas>
+                        </div>
+                        <audio id="localAudioPlayer" preload="metadata"></audio>
+                    </div>
+                    <!-- Mi Reproductor de Video -->
+                    <div class="tab-pane fade" id="local-video" role="tabpanel">
+                        <div class="local-video-header mb-3">
+                            <h4 class="text-light mb-0">Mi Reproductor de Video</h4>
+                            <div>
+                                <button class="btn btn-sm btn-outline-success me-2" id="saveLocalVideoListBtn">
+                                    <i class="fas fa-save"></i> Guardar Lista
+                                </button>
+                                <button class="btn btn-sm btn-outline-info me-2" id="loadLocalVideoListBtn">
+                                    <i class="fas fa-folder-open"></i> Cargar Lista
+                                </button>
+                                <button class="btn btn-sm btn-outline-light" id="selectLocalVideoFilesBtn">
+                                    <i class="fas fa-folder-open"></i> Seleccionar videos
+                                </button>
+                            </div>
+                        </div>
+                        <div class="ratio ratio-16x9">
+                            <video id="localVideoPlayer" class="local-video-player" controls></video>
+                        </div>
+                        <div class="local-video-controls">
+                            <button class="btn btn-outline-light btn-sm me-2" id="localVideoPrevBtn"><i class="fas fa-step-backward"></i></button>
+                            <button class="btn btn-outline-light btn-sm me-2" id="localVideoNextBtn"><i class="fas fa-step-forward"></i></button>
+                            <button class="btn btn-outline-light btn-sm me-2" id="localVideoRepeatBtn"><i class="fas fa-repeat"></i></button>
+                        </div>
+                    </div>
+                    <!-- Viñetas -->
+                    <div class="tab-pane fade" id="vignettes" role="tabpanel">
+                        <div class="vignette-header mb-3">
+                            <h4 class="text-light mb-0">Viñetas</h4>
+                            <button class="btn btn-sm btn-success" id="toggleVignettesBtn">
+                                <i class="fas fa-play me-1"></i>Activar Sistema
+                            </button>
+                        </div>
+                        <div id="vignettesList" class="list-group list-group-flush">
+                            <div class="list-group-item text-muted">Cargando viñetas...</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal para agregar video -->
+<div class="modal fade" id="addVideoModal" tabindex="-1" aria-labelledby="addVideoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title" id="addVideoModalLabel">Agregar video de YouTube</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="mb-3">
+                    <label class="form-label">Pega la URL del video:</label>
+                    <input type="url" class="form-control bg-secondary text-light" id="videoUrlInput" placeholder="https://www.youtube.com/watch?v=..." required>
+                    <div class="form-text text-muted">Ej: https://youtu.be/dQw4w9WgXcQ</div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" id="addVideoConfirmBtn">Agregar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal para confirmar eliminación de video -->
+<div class="modal fade" id="confirmDeleteVideoModal" tabindex="-1" aria-labelledby="confirmDeleteVideoModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title" id="confirmDeleteVideoModalLabel">Eliminar video</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p>¿Estás seguro de que deseas eliminar este video de la lista?</p>
+                <p class="text-warning mb-0" id="deleteVideoTitle"></p>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-danger" id="confirmDeleteVideoBtn">Eliminar</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal profesional para cargar listas locales -->
+<div class="modal fade" id="loadLocalListModal" tabindex="-1" aria-labelledby="loadLocalListModalLabel" aria-hidden="true">
+    <div class="modal-dialog">
+        <div class="modal-content bg-dark text-light">
+            <div class="modal-header">
+                <h5 class="modal-title" id="loadLocalListModalLabel">Cargar Lista de Archivos</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <p class="text-muted">Se requiere seleccionar los siguientes archivos (en orden):</p>
+                <ul id="expectedFilesList" class="list-group list-group-flush mb-3">
+                    <!-- Los nombres se llenarán dinámicamente -->
+                </ul>
+                <div class="d-grid">
+                    <button class="btn btn-primary" id="triggerFileSelectBtn">
+                        <i class="fas fa-folder-open me-2"></i>Seleccionar Archivos
+                    </button>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <small class="text-muted">Los nombres deben coincidir exactamente.</small>
+            </div>
+        </div>
+    </div>
+</div>
+<!-- Modal PIP para vista previa -->
+<div class="modal fade" id="videoPreviewModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Vista previa</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <div class="ratio ratio-16x9">
+                    <iframe id="previewIframe" src="" frameborder="0" allowfullscreen></iframe>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+<footer class="footer">
+    &copy; 2025 - MusicWebPlayer - Princesa Lya
+    <i class="fas fa-heart beating-heart" style="cursor: pointer;" onclick="createHeartRain()"></i>
+</footer>
+<!---------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------->
+<!-- Modal: Playlist de Cliente -->
+<div class="modal fade" id="clientePlaylistModal" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-xl">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title">Crear Playlist para Cliente</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <!-- Nombre del cliente -->
+                <div class="mb-3">
+                    <label class="form-label">Nombre del Cliente</label>
+                    <input type="text" id="nombreClienteInput" class="form-control" placeholder="Ej: Juan Pérez" required>
+                </div>
+                <!-- Selector de tipo -->
+                <div class="mb-3">
+                    <label class="form-label">Tipo de contenido</label>
+                    <select id="tipoContenido" class="form-select">
+                        <option value="youtube">Videos de YouTube</option>
+                        <option value="local">Pistas locales (.mp3)</option>
+                    </select>
+                </div>
+                <!-- Contenedor dinámico -->
+                <div id="contenidoSelector"></div>
+                <!-- Playlist preview -->
+                <div class="mt-3">
+                    <h6>Playlist</h6>
+                    <ul id="playlistPreview" class="list-group"></ul>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-secondary" data-bs-dismiss="modal">Cancelar</button>
+                <button type="button" class="btn btn-primary" onclick="iniciarPlaylist()">Listo</button>
+            </div>
+        </div>
+    </div>
+</div>
+<!---------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------->
+<!---------------------------------------------------------------------------------------------------------------------------->
+@section Scripts {
+    <script src="https://cdn.jsdelivr.net/npm/hls.js@latest"></script>
+    <script src="https://www.youtube.com/iframe_api"></script>
+    <script>
+        // === Elementos globales ===
+        const audio = document.getElementById('audioPlayer');
+        const radioPlayer = document.getElementById('radioPlayer');
+        const tvPlayer = document.getElementById('tvPlayer');
+        const localAudio = document.getElementById('localAudioPlayer');
+        const localVideoPlayer = document.getElementById('localVideoPlayer');
+        const playlistContainer = document.getElementById('playlist');
+        const playlistTitle = document.getElementById('playlistTitle');
+        const canvas1 = document.getElementById('audioVisualizer');
+        const ctx1 = canvas1.getContext('2d');
+        const canvas2 = document.getElementById('audioVisualizer2');
+        const ctx2 = canvas2.getContext('2d');
+        const localCanvas1 = document.getElementById('localAudioVisualizer');
+        const localCtx1 = localCanvas1.getContext('2d');
+        const localCanvas2 = document.getElementById('localAudioVisualizer2');
+        const localCtx2 = localCanvas2.getContext('2d');
+        let audioContext, analyser, source;
+        let songs = [];
+        let currentIndex = 0;
+        let repeatMode = false;
+        let shuffleMode = false;
+        // === YouTube ===
+        let youtubePlayer = null;
+        let videoPlaylist = [];
+        let currentVideoIndex = 0;
+        let videoRepeatMode = false;
+        // === TV en línea ===
+        const tvChannels = [
+          { name: "⚽ SportsGrid", url: "https://sportsgrid-plex.amagi.tv/playlist.m3u8" },
+          { name: "📰 Al Jazeera English", url: "https://live-hls-web-aje.getaj.net/AJE/index.m3u8" }
+        ];
+        // === Radios ===
+        const radios = [
+            { name: "🎵 Radio Swiss Jazz", url: "https://stream.srg-ssr.ch/m/rsj/mp3_128" },
+            { name: "🎵 Radio Swiss Pop", url: "https://stream.srg-ssr.ch/m/rsp/mp3_128" },
+            { name: "🎶 Radio Rock & Pop (Chile)", url: "https://playerservices.streamtheworld.com/api/livestream-redirect/ROCKANDPOP.mp3" }
+        ];
+        // === Mi Reproductor de Música ===
+        let localFiles = [];
+        let currentLocalIndex = 0;
+        let localRepeatMode = false;
+        let localShuffleMode = false;
+        let localAudioContext, localAnalyser, localSource;
+        // === Mi Reproductor de Video ===
+        let localVideoFiles = [];
+        let currentLocalVideoIndex = 0;
+        let localVideoRepeatMode = false;
+        // === Viñetas ===
+        let vignettes = [];
+        let vignetteTimers = {};
+        let vignettesActive = false;
+        let masterInterval = null;
+        const vignetteAudio = new Audio();
+        let originalVolume = 0.5;
+        // === Funciones comunes ===
+        function formatTime(seconds) {
+            if (isNaN(seconds) || seconds === Infinity || seconds <= 0) return '0:00';
+            const min = Math.floor(seconds / 60);
+            const sec = Math.floor(seconds % 60);
+            return `${min}:${sec < 10 ? '0' + sec : sec}`;
+        }
+        function getYouTubeVideoId(url) {
+            const regExp = /^.*(youtu.be\/|v\/|u\/\w\/|embed\/|watch\?v=|&v=)([^#&?]*).*/;
+            const match = url.match(regExp);
+            return (match && match[2].length === 11) ? match[2] : null;
+        }
+        async function getYouTubeTitle(videoId) {
+            try {
+                const response = await fetch(`https://www.youtube.com/oembed?url=https://www.youtube.com/watch?v=${videoId}&format=json`);
+                if (response.ok) {
+                    const data = await response.json();
+                    return data.title;
+                }
+            } catch (e) {
+                console.warn("No se pudo obtener el título:", e);
+            }
+            return null;
+        }
+        // === Fade functions ===
+        function fadeOut(element, duration = 1000) {
+            return new Promise(resolve => {
+                const startVolume = element.volume;
+                const steps = 50;
+                const stepTime = duration / steps;
+                let currentStep = 0;
+                const fade = () => {
+                    currentStep++;
+                    if (currentStep <= steps) {
+                        element.volume = startVolume * (1 - currentStep / steps);
+                        setTimeout(fade, stepTime);
+                    } else {
+                        element.volume = 0;
+                        resolve();
+                    }
+                };
+                fade();
+            });
+        }
+        function fadeIn(element, targetVolume, duration = 1000) {
+            return new Promise(resolve => {
+                element.volume = 0;
+                const steps = 50;
+                const stepTime = duration / steps;
+                let currentStep = 0;
+                const fade = () => {
+                    currentStep++;
+                    if (currentStep <= steps) {
+                        element.volume = targetVolume * (currentStep / steps);
+                        setTimeout(fade, stepTime);
+                    } else {
+                        element.volume = targetVolume;
+                        resolve();
+                    }
+                };
+                fade();
+            });
+        }
+        // === Viñetas: Cargar lista ===
+        async function loadVignettesList() {
+            const vignettesList = document.getElementById('vignettesList');
+            try {
+                const res = await fetch('@Url.Action("GetSoundFiles", "Music")');
+                if (!res.ok) throw new Error('Error al cargar viñetas');
+                const files = await res.json();
+                vignettes = files.map(file => {
+                    const interval = localStorage.getItem(`vignette_interval_${file}`) || '1';
+                    const enabled = localStorage.getItem(`vignette_enabled_${file}`) === 'true';
+                    return { name: file, interval: parseInt(interval), counter: parseInt(interval), enabled };
+                });
+                renderVignettesList();
+            } catch (error) {
+                console.error('Error al cargar viñetas:', error);
+                vignettesList.innerHTML = '<div class="list-group-item text-danger">⚠️ No se pudieron cargar las viñetas.</div>';
+            }
+        }
+        function renderVignettesList() {
+            const vignettesList = document.getElementById('vignettesList');
+            if (vignettes.length === 0) {
+                vignettesList.innerHTML = '<div class="list-group-item text-muted">No hay viñetas disponibles en /sonidos/</div>';
+                return;
+            }
+            vignettesList.innerHTML = '';
+            vignettes.forEach(v => {
+                const li = document.createElement('div');
+                li.className = 'list-group-item vignette-item d-flex justify-content-between align-items-center';
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'vignette-title';
+                titleSpan.textContent = v.name;
+                const controlsDiv = document.createElement('div');
+                controlsDiv.className = 'vignette-controls d-flex align-items-center gap-2';
+                const input = document.createElement('input');
+                input.type = 'number';
+                input.className = 'vignette-interval';
+                input.min = '1';
+                input.value = v.interval;
+                input.onchange = () => {
+                    const newInterval = parseInt(input.value) || 1;
+                    input.value = newInterval;
+                    v.interval = newInterval;
+                    v.counter = newInterval;
+                    localStorage.setItem(`vignette_interval_${v.name}`, newInterval);
+                };
+                const previewBtn = document.createElement('button');
+                previewBtn.className = 'btn btn-sm btn-outline-info';
+                previewBtn.innerHTML = '<i class="fas fa-play"></i>';
+                previewBtn.onclick = () => {
+                    vignetteAudio.src = `/sonidos/${v.name}`;
+                    vignetteAudio.play();
+                };
+                const switchDiv = document.createElement('div');
+                switchDiv.className = 'form-check form-switch';
+                const switchInput = document.createElement('input');
+                switchInput.className = 'form-check-input';
+                switchInput.type = 'checkbox';
+                switchInput.id = `switch-${v.name}`;
+                switchInput.checked = v.enabled;
+                switchInput.onchange = () => {
+                    v.enabled = switchInput.checked;
+                    localStorage.setItem(`vignette_enabled_${v.name}`, v.enabled);
+                };
+                const switchLabel = document.createElement('label');
+                switchLabel.className = 'form-check-label';
+                switchLabel.htmlFor = `switch-${v.name}`;
+                switchLabel.textContent = 'Activo';
+                switchDiv.appendChild(switchInput);
+                switchDiv.appendChild(switchLabel);
+                controlsDiv.appendChild(input);
+                controlsDiv.appendChild(previewBtn);
+                controlsDiv.appendChild(switchDiv);
+                li.appendChild(titleSpan);
+                li.appendChild(controlsDiv);
+                vignettesList.appendChild(li);
+            });
+        }
+        // === Viñetas: Sistema de temporización ===
+        function startVignettesSystem() {
+            if (vignettesActive) return;
+            vignettesActive = true;
+            document.getElementById('toggleVignettesBtn').innerHTML = '<i class="fas fa-pause me-1"></i>Detener Sistema';
+            document.getElementById('toggleVignettesBtn').classList.replace('btn-success', 'btn-danger');
+            vignettes.forEach(v => {
+                if (v.enabled) v.counter = v.interval;
+            });
+            masterInterval = setInterval(() => {
+                vignettes.forEach(v => {
+                    if (!v.enabled) return;
+                    v.counter--;
+                    if (v.counter <= 0) {
+                        v.counter = v.interval;
+                        playVignette(v.name);
+                    }
+                });
+            }, 60000);
+        }
+        function stopVignettesSystem() {
+            if (!vignettesActive) return;
+            clearInterval(masterInterval);
+            vignettesActive = false;
+            document.getElementById('toggleVignettesBtn').innerHTML = '<i class="fas fa-play me-1"></i>Activar Sistema';
+            document.getElementById('toggleVignettesBtn').classList.replace('btn-danger', 'btn-success');
+        }
+        async function playVignette(filename) {
+            const players = [audio, radioPlayer, localAudio, tvPlayer, localVideoPlayer].filter(p => !p.paused && p.duration > 0);
+            const originalVolumes = players.map(p => p.volume);
+            const fadeOutPromises = players.map(p => fadeOut(p, 800));
+            await Promise.all(fadeOutPromises);
+            vignetteAudio.src = `/sonidos/${filename}`;
+            await vignetteAudio.play();
+            await new Promise(resolve => {
+                const onEnded = () => {
+                    vignetteAudio.removeEventListener('ended', onEnded);
+                    resolve();
+                };
+                vignetteAudio.addEventListener('ended', onEnded);
+            });
+            const fadeInPromises = players.map((p, i) => fadeIn(p, originalVolumes[i], 800));
+            await Promise.all(fadeInPromises);
+        }
+        // === Guardar y cargar lista de videos (YouTube) ===
+        document.getElementById('saveVideoListBtn').addEventListener('click', () => {
+            if (videoPlaylist.length === 0) {
+                alert('No hay videos en la lista para guardar.');
+                return;
+            }
+            const urls = videoPlaylist.map(item => `https://www.youtube.com/watch?v=${item.videoId}`).join('\n');
+            const blob = new Blob([urls], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'playlist_youtube.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+        document.getElementById('loadVideoListBtn').addEventListener('click', async () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt';
+            input.onchange = async (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = async (event) => {
+                    const text = event.target.result;
+                    const lines = text.split('\n').map(line => line.trim()).filter(line => line);
+                    if (lines.length === 0) {
+                        alert('El archivo está vacío o no contiene URLs válidas.');
+                        return;
+                    }
+                    const newVideos = [];
+                    for (const line of lines) {
+                        const videoId = getYouTubeVideoId(line);
+                        if (videoId) {
+                            const title = await getYouTubeTitle(videoId) || `Video ${newVideos.length + 1}`;
+                            newVideos.push({ videoId, title });
+                        }
+                    }
+                    if (newVideos.length === 0) {
+                        alert('No se encontraron enlaces de YouTube válidos en el archivo.');
+                        return;
+                    }
+                    videoPlaylist = newVideos;
+                    currentVideoIndex = 0;
+                    loadVideosList();
+                    playVideoByIndex(0);
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+        // === Guardar y cargar lista de música local ===
+        document.getElementById('saveLocalMusicListBtn').addEventListener('click', () => {
+            if (localFiles.length === 0) {
+                alert('No hay archivos de música en la lista para guardar.');
+                return;
+            }
+            const names = localFiles.map(file => file.name).join('\n');
+            const blob = new Blob([names], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'playlist_musica_local.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+        document.getElementById('loadLocalMusicListBtn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const text = event.target.result;
+                    const expectedNames = text.split('\n').map(n => n.trim()).filter(n => n);
+                    if (expectedNames.length === 0) {
+                        alert('El archivo está vacío.');
+                        return;
+                    }
+                    const listEl = document.getElementById('expectedFilesList');
+                    listEl.innerHTML = '';
+                    expectedNames.forEach(name => {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item bg-dark text-light border-secondary';
+                        li.textContent = name;
+                        listEl.appendChild(li);
+                    });
+                    const modal = new bootstrap.Modal(document.getElementById('loadLocalListModal'));
+                    modal.show();
+                    document.getElementById('triggerFileSelectBtn').onclick = () => {
+                        const fileInput = document.createElement('input');
+                        fileInput.type = 'file';
+                        fileInput.multiple = true;
+                        fileInput.accept = 'audio/*';
+                        fileInput.onchange = (ev) => {
+                            const selectedFiles = Array.from(ev.target.files);
+                            if (selectedFiles.length !== expectedNames.length) {
+                                alert(`Debes seleccionar exactamente ${expectedNames.length} archivos.`);
+                                return;
+                            }
+                            const mismatches = [];
+                            for (let i = 0; i < expectedNames.length; i++) {
+                                if (selectedFiles[i].name !== expectedNames[i]) {
+                                    mismatches.push(`Posición ${i + 1}: esperado "${expectedNames[i]}", encontrado "${selectedFiles[i].name}"`);
+                                }
+                            }
+                            if (mismatches.length > 0) {
+                                if (!confirm('Los nombres no coinciden exactamente:\n' + mismatches.join('\n') + '\n¿Deseas continuar de todas formas?')) {
+                                    return;
+                                }
+                            }
+                            localFiles = selectedFiles;
+                            renderLocalFileList();
+                            playLocalFile(0);
+                            modal.hide();
+                        };
+                        fileInput.click();
+                    };
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+        // === Guardar y cargar lista de video local ===
+        document.getElementById('saveLocalVideoListBtn').addEventListener('click', () => {
+            if (localVideoFiles.length === 0) {
+                alert('No hay videos en la lista para guardar.');
+                return;
+            }
+            const names = localVideoFiles.map(file => file.name).join('\n');
+            const blob = new Blob([names], { type: 'text/plain;charset=utf-8' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = 'playlist_video_local.txt';
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+        });
+        document.getElementById('loadLocalVideoListBtn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.txt';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (event) => {
+                    const text = event.target.result;
+                    const expectedNames = text.split('\n').map(n => n.trim()).filter(n => n);
+                    if (expectedNames.length === 0) {
+                        alert('El archivo está vacío.');
+                        return;
+                    }
+                    const listEl = document.getElementById('expectedFilesList');
+                    listEl.innerHTML = '';
+                    expectedNames.forEach(name => {
+                        const li = document.createElement('li');
+                        li.className = 'list-group-item bg-dark text-light border-secondary';
+                        li.textContent = name;
+                        listEl.appendChild(li);
+                    });
+                    const modal = new bootstrap.Modal(document.getElementById('loadLocalListModal'));
+                    modal.show();
+                    document.getElementById('triggerFileSelectBtn').onclick = () => {
+                        const fileInput = document.createElement('input');
+                        fileInput.type = 'file';
+                        fileInput.multiple = true;
+                        fileInput.accept = 'video/*';
+                        fileInput.onchange = (ev) => {
+                            const selectedFiles = Array.from(ev.target.files);
+                            if (selectedFiles.length !== expectedNames.length) {
+                                alert(`Debes seleccionar exactamente ${expectedNames.length} videos.`);
+                                return;
+                            }
+                            const mismatches = [];
+                            for (let i = 0; i < expectedNames.length; i++) {
+                                if (selectedFiles[i].name !== expectedNames[i]) {
+                                    mismatches.push(`Posición ${i + 1}: esperado "${expectedNames[i]}", encontrado "${selectedFiles[i].name}"`);
+                                }
+                            }
+                            if (mismatches.length > 0) {
+                                if (!confirm('Los nombres no coinciden exactamente:\n' + mismatches.join('\n') + '\n¿Deseas continuar de todas formas?')) {
+                                    return;
+                                }
+                            }
+                            localVideoFiles = selectedFiles;
+                            renderLocalVideoFileList();
+                            playLocalVideoFile(0);
+                            modal.hide();
+                        };
+                        fileInput.click();
+                    };
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        });
+        // === TV ===
+        function loadTvList() {
+            playlistTitle.innerHTML = '<i class="fas fa-tv me-2"></i>Canales de TV';
+            const addButton = document.getElementById('addVideoBtn');
+            if (addButton) addButton.remove();
+            playlistContainer.innerHTML = '';
+            tvChannels.forEach(channel => {
+                const li = document.createElement('div');
+                li.className = 'list-group-item tv-item';
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'tv-title';
+                titleSpan.textContent = channel.name;
+                titleSpan.onclick = () => playTvChannel(channel);
+                titleSpan.style.cursor = 'pointer';
+                li.appendChild(titleSpan);
+                playlistContainer.appendChild(li);
+            });
+        }
+        function playTvChannel(channel) {
+            document.getElementById('currentTvTitle').textContent = channel.name;
+            if (Hls.isSupported()) {
+                const hls = new Hls();
+                hls.loadSource(channel.url);
+                hls.attachMedia(tvPlayer);
+                hls.on(Hls.Events.MANIFEST_PARSED, () => tvPlayer.play());
+            } else if (tvPlayer.canPlayType('application/vnd.apple.mpegurl')) {
+                tvPlayer.src = channel.url;
+                tvPlayer.addEventListener('loadedmetadata', () => tvPlayer.play());
+            }
+        }
+        // === YouTube ===
+        function createYouTubePlayer() {
+            if (youtubePlayer) return;
+            youtubePlayer = new YT.Player('youtubePlayer', {
+                height: '100%',
+                width: '100%',
+                videoId: '',
+                playerVars: { autoplay: 1, controls: 1, modestbranding: 1, rel: 0, showinfo: 0 },
+                events: {
+                    'onReady': onPlayerReady,
+                    'onStateChange': onPlayerStateChange
+                }
+            });
+        }
+        function onPlayerReady(event) {}
+        function onPlayerStateChange(event) {
+            if (event.data === YT.PlayerState.ENDED) {
+                if (videoRepeatMode) youtubePlayer.playVideo();
+                else playNextVideo();
+            }
+        }
+        function playVideoByIndex(index) {
+            if (videoPlaylist.length === 0 || index < 0 || index >= videoPlaylist.length) return;
+            currentVideoIndex = index;
+            const video = videoPlaylist[index];
+            if (youtubePlayer) youtubePlayer.loadVideoById(video.videoId);
+            document.getElementById('currentVideoTitle').textContent = video.title || 'Reproduciendo...';
+        }
+        function playNextVideo() {
+            if (videoPlaylist.length > 1) {
+                currentVideoIndex = (currentVideoIndex + 1) % videoPlaylist.length;
+                playVideoByIndex(currentVideoIndex);
+            } else if (videoPlaylist.length === 1 && youtubePlayer) {
+                youtubePlayer.playVideo();
+            }
+        }
+        function playPrevVideo() {
+            if (videoPlaylist.length === 0) return;
+            currentVideoIndex = (currentVideoIndex - 1 + videoPlaylist.length) % videoPlaylist.length;
+            playVideoByIndex(currentVideoIndex);
+        }
+        // === Mi Reproductor de Música ===
+        function setupLocalVisualizer() {
+            if (!localAudioContext) {
+                localAudioContext = new (window.AudioContext || window.webkitAudioContext)();
+                localAnalyser = localAudioContext.createAnalyser();
+                localAnalyser.fftSize = 256;
+                localAnalyser.smoothingTimeConstant = 0.85;
+            }
+            if (localSource) localSource.disconnect();
+            localSource = localAudioContext.createMediaElementSource(localAudio);
+            localSource.connect(localAnalyser);
+            localAnalyser.connect(localAudioContext.destination);
+        }
+        function renderLocalVisualizer1() {
+            requestAnimationFrame(renderLocalVisualizer1);
+            if (!localAnalyser) return;
+            const bufferLength = localAnalyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            localAnalyser.getByteFrequencyData(dataArray);
+            localCtx1.clearRect(0, 0, localCanvas1.width, localCanvas1.height);
+            const width = localCanvas1.width;
+            const height = localCanvas1.height;
+            const barWidth = (width / bufferLength) * 2;
+            for (let i = 0; i < bufferLength; i++) {
+                const barHeight = dataArray[i] * 0.8;
+                const x = i * barWidth;
+                const y = height - barHeight;
+                const gradient = localCtx1.createLinearGradient(0, y, 0, height);
+                gradient.addColorStop(0, 'rgba(0, 255, 255, 1)');
+                gradient.addColorStop(1, 'rgba(0, 100, 150, 0.2)');
+                localCtx1.fillStyle = gradient;
+                localCtx1.fillRect(x, y, barWidth - 1, barHeight);
+            }
+        }
+        function renderLocalVisualizer2() {
+            requestAnimationFrame(renderLocalVisualizer2);
+            if (!localAnalyser) return;
+            const bufferLength = localAnalyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            localAnalyser.getByteFrequencyData(dataArray);
+            localCtx2.clearRect(0, 0, localCanvas2.width, localCanvas2.height);
+            const centerY = localCanvas2.height / 2;
+            const width = localCanvas2.width;
+            localCtx2.beginPath();
+            for (let i = 0; i < bufferLength; i++) {
+                const x = (i / bufferLength) * width;
+                const y = centerY + (dataArray[i] - 128) * 0.4;
+                if (i === 0) localCtx2.moveTo(x, y);
+                else localCtx2.lineTo(x, y);
+            }
+            localCtx2.strokeStyle = 'rgba(255, 255, 255, 0.8)';
+            localCtx2.lineWidth = 2;
+            localCtx2.stroke();
+        }
+        function loadLocalFiles(files) {
+            localFiles = Array.from(files).filter(file => file.type.startsWith('audio/'));
+            if (localFiles.length === 0) {
+                alert('No se seleccionaron archivos de audio.');
+                return;
+            }
+            renderLocalFileList();
+            playLocalFile(0);
+        }
+        function renderLocalFileList() {
+            playlistTitle.innerHTML = '<i class="fas fa-folder-open me-2"></i>Mi Música';
+            const addButton = document.getElementById('addVideoBtn');
+            if (addButton) addButton.remove();
+            playlistContainer.innerHTML = '';
+            localFiles.forEach((file, index) => {
+                const li = document.createElement('div');
+                li.className = 'list-group-item local-item';
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'local-title';
+                titleSpan.textContent = file.name;
+                titleSpan.onclick = () => playLocalFile(index);
+                titleSpan.style.cursor = 'pointer';
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'btn-remove-local';
+                removeBtn.innerHTML = '🗑️';
+                removeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm('¿Eliminar este archivo de la lista?')) {
+                        localFiles.splice(index, 1);
+                        if (currentLocalIndex >= localFiles.length) {
+                            currentLocalIndex = Math.max(0, localFiles.length - 1);
+                        }
+                        renderLocalFileList();
+                        if (localFiles.length > 0) playLocalFile(currentLocalIndex);
+                        else {
+                            localAudio.src = '';
+                            document.querySelector('.local-music-header h4').textContent = 'Mi Reproductor de Música';
+                        }
+                    }
+                };
+                li.appendChild(titleSpan);
+                li.appendChild(removeBtn);
+                playlistContainer.appendChild(li);
+            });
+        }
+        function playLocalFile(index) {
+            if (localFiles.length === 0 || index < 0 || index >= localFiles.length) return;
+            currentLocalIndex = index;
+            const file = localFiles[index];
+            const url = URL.createObjectURL(file);
+            localAudio.src = url;
+            localAudio.play();
+            document.querySelector('.local-music-header h4').textContent = file.name;
+            document.getElementById('localAlbumCover').classList.add('playing');
+        }
+        // === Mi Reproductor de Video ===
+        function loadLocalVideoFiles(files) {
+            localVideoFiles = Array.from(files).filter(file => file.type.startsWith('video/'));
+            if (localVideoFiles.length === 0) {
+                alert('No se seleccionaron archivos de video.');
+                return;
+            }
+            renderLocalVideoFileList();
+            playLocalVideoFile(0);
+        }
+        function renderLocalVideoFileList() {
+            playlistTitle.innerHTML = '<i class="fas fa-video me-2"></i>Mis Videos';
+            const addButton = document.getElementById('addVideoBtn');
+            if (addButton) addButton.remove();
+            playlistContainer.innerHTML = '';
+            localVideoFiles.forEach((file, index) => {
+                const li = document.createElement('div');
+                li.className = 'list-group-item local-video-item';
+                const titleSpan = document.createElement('span');
+                titleSpan.className = 'local-video-title';
+                titleSpan.textContent = file.name;
+                titleSpan.onclick = () => playLocalVideoFile(index);
+                titleSpan.style.cursor = 'pointer';
+                const removeBtn = document.createElement('button');
+                removeBtn.className = 'btn-remove-local-video';
+                removeBtn.innerHTML = '🗑️';
+                removeBtn.onclick = (e) => {
+                    e.stopPropagation();
+                    if (confirm('¿Eliminar este video de la lista?')) {
+                        localVideoFiles.splice(index, 1);
+                        if (currentLocalVideoIndex >= localVideoFiles.length) {
+                            currentLocalVideoIndex = Math.max(0, localVideoFiles.length - 1);
+                        }
+                        renderLocalVideoFileList();
+                        if (localVideoFiles.length > 0) playLocalVideoFile(currentLocalVideoIndex);
+                        else {
+                            localVideoPlayer.src = '';
+                            document.querySelector('.local-video-header h4').textContent = 'Mi Reproductor de Video';
+                        }
+                    }
+                };
+                li.appendChild(titleSpan);
+                li.appendChild(removeBtn);
+                playlistContainer.appendChild(li);
+            });
+        }
+        function playLocalVideoFile(index) {
+            if (localVideoFiles.length === 0 || index < 0 || index >= localVideoFiles.length) return;
+            currentLocalVideoIndex = index;
+            const file = localVideoFiles[index];
+            const url = URL.createObjectURL(file);
+            localVideoPlayer.src = url;
+            localVideoPlayer.play();
+            document.querySelector('.local-video-header h4').textContent = file.name;
+        }
+        // === Eventos Mi Reproductor de Música ===
+        localAudio.addEventListener('play', () => {
+            setupLocalVisualizer();
+            renderLocalVisualizer1();
+            renderLocalVisualizer2();
+            document.getElementById('localAlbumCover').classList.add('playing');
+        });
+        localAudio.addEventListener('pause', () => {
+            document.getElementById('localAlbumCover').classList.remove('playing');
+        });
+        localAudio.addEventListener('loadedmetadata', () => {
+            document.getElementById('localTotalTime').textContent = formatTime(localAudio.duration);
+        });
+        localAudio.addEventListener('timeupdate', () => {
+            document.getElementById('localCurrentTime').textContent = formatTime(localAudio.currentTime);
+            if (localAudio.duration && !isNaN(localAudio.duration)) {
+                const percent = (localAudio.currentTime / localAudio.duration) * 100;
+                document.getElementById('localProgressBar').style.width = `${percent}%`;
+                document.getElementById('localTotalTime').textContent = formatTime(localAudio.duration);
+            }
+        });
+        localAudio.addEventListener('ended', () => {
+            if (localRepeatMode) {
+                localAudio.currentTime = 0;
+                localAudio.play();
+            } else {
+                playNextLocal();
+            }
+        });
+        document.getElementById('localProgressContainer').addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const percent = clickX / rect.width;
+            if (localAudio.duration && !isNaN(localAudio.duration)) {
+                localAudio.currentTime = percent * localAudio.duration;
+            }
+        });
+        document.getElementById('selectLocalFilesBtn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.multiple = true;
+            input.accept = 'audio/*';
+            input.onchange = (e) => loadLocalFiles(e.target.files);
+            input.click();
+        });
+        document.getElementById('localPlayPauseBtn').addEventListener('click', () => {
+            if (localAudio.paused) localAudio.play();
+            else localAudio.pause();
+        });
+        document.getElementById('localStopBtn').addEventListener('click', () => {
+            localAudio.pause();
+            localAudio.currentTime = 0;
+            document.getElementById('localAlbumCover').classList.remove('playing');
+        });
+        document.getElementById('localNextBtn').addEventListener('click', () => playNextLocal());
+        document.getElementById('localPrevBtn').addEventListener('click', () => playPrevLocal());
+        document.getElementById('localRepeatBtn').addEventListener('click', () => {
+            localRepeatMode = !localRepeatMode;
+            document.getElementById('localRepeatBtn').classList.toggle('btn-primary', localRepeatMode);
+        });
+        document.getElementById('localShuffleBtn').addEventListener('click', () => {
+            localShuffleMode = !localShuffleMode;
+            document.getElementById('localShuffleBtn').classList.toggle('btn-primary', localShuffleMode);
+        });
+        document.getElementById('localVolumeSlider').addEventListener('input', (e) => {
+            localAudio.volume = e.target.value / 100;
+        });
+        function playNextLocal() {
+            if (localShuffleMode) currentLocalIndex = Math.floor(Math.random() * localFiles.length);
+            else currentLocalIndex = (currentLocalIndex + 1) % localFiles.length;
+            if (localFiles.length > 0) playLocalFile(currentLocalIndex);
+        }
+        function playPrevLocal() {
+            if (localShuffleMode) currentLocalIndex = Math.floor(Math.random() * localFiles.length);
+            else currentLocalIndex = (currentLocalIndex - 1 + localFiles.length) % localFiles.length;
+            if (localFiles.length > 0) playLocalFile(currentLocalIndex);
+        }
+        // === Eventos Mi Reproductor de Video ===
+        localVideoPlayer.addEventListener('ended', () => {
+            if (localVideoRepeatMode) {
+                localVideoPlayer.currentTime = 0;
+                localVideoPlayer.play();
+            } else {
+                playNextLocalVideo();
+            }
+        });
+        document.getElementById('selectLocalVideoFilesBtn').addEventListener('click', () => {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.multiple = true;
+            input.accept = 'video/*';
+            input.onchange = (e) => loadLocalVideoFiles(e.target.files);
+            input.click();
+        });
+        document.getElementById('localVideoNextBtn').addEventListener('click', () => playNextLocalVideo());
+        document.getElementById('localVideoPrevBtn').addEventListener('click', () => playPrevLocalVideo());
+        document.getElementById('localVideoRepeatBtn').addEventListener('click', () => {
+            localVideoRepeatMode = !localVideoRepeatMode;
+            document.getElementById('localVideoRepeatBtn').classList.toggle('btn-primary', localVideoRepeatMode);
+        });
+        function playNextLocalVideo() {
+            if (localVideoFiles.length === 0) return;
+            currentLocalVideoIndex = (currentLocalVideoIndex + 1) % localVideoFiles.length;
+            playLocalVideoFile(currentLocalVideoIndex);
+        }
+        function playPrevLocalVideo() {
+            if (localVideoFiles.length === 0) return;
+            currentLocalVideoIndex = (currentLocalVideoIndex - 1 + localVideoFiles.length) % localVideoFiles.length;
+            playLocalVideoFile(currentLocalVideoIndex);
+        }
+        // === Visualizadores música ===
+        function setupVisualizer() {
+            if (!audioContext) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                analyser = audioContext.createAnalyser();
+                analyser.fftSize = 256;
+                analyser.smoothingTimeConstant = 0.85;
+            }
+            if (source) source.disconnect();
+            source = audioContext.createMediaElementSource(audio);
+            source.connect(analyser);
+            analyser.connect(audioContext.destination);
+        }
+        function renderVisualizer1() {
+            requestAnimationFrame(renderVisualizer1);
+            if (!analyser) return;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+            ctx1.clearRect(0,0,canvas1.width,canvas1.height);
+            const centerY = canvas1.height/2;
+            const width = canvas1.width;
+            ctx1.beginPath();
+            for (let i=0;i<bufferLength;i++){
+                const x = (i/bufferLength)*width;
+                const y = centerY + dataArray[i]*0.5*Math.sin(i*0.3 + Date.now()*0.005);
+                ctx1.lineTo(x,y);
+            }
+            ctx1.strokeStyle = 'hsl(' + (Date.now()*0.1 % 360) + ', 100%, 50%)';
+            ctx1.lineWidth = 3;
+            ctx1.stroke();
+        }
+        function renderVisualizer2() {
+            requestAnimationFrame(renderVisualizer2);
+            if (!analyser) return;
+            const bufferLength = analyser.frequencyBinCount;
+            const dataArray = new Uint8Array(bufferLength);
+            analyser.getByteFrequencyData(dataArray);
+            ctx2.clearRect(0,0,canvas2.width,canvas2.height);
+            const barWidth = (canvas2.width / bufferLength) * 2.5;
+            let x = 0;
+            for (let i=0;i<bufferLength;i++){
+                const barHeight = dataArray[i]*0.4;
+                const gradient = ctx2.createLinearGradient(0, canvas2.height-barHeight, 0, canvas2.height);
+                gradient.addColorStop(0, 'hsl('+(i*3)+',100%,50%)');
+                gradient.addColorStop(1, 'hsl('+(i*3+50)+',100%,40%)');
+                ctx2.fillStyle = gradient;
+                ctx2.fillRect(x, canvas2.height-barHeight, barWidth, barHeight);
+                x+=barWidth+1;
+            }
+        }
+        // === Audio ===
+        audio.addEventListener('loadedmetadata', () => {
+            document.getElementById('totalTime').textContent = formatTime(audio.duration);
+        });
+        audio.addEventListener('timeupdate', () => {
+            document.getElementById('currentTime').textContent = formatTime(audio.currentTime);
+            if (audio.duration && !isNaN(audio.duration)) {
+                const percent = (audio.currentTime / audio.duration) * 100;
+                document.getElementById('progressBar').style.width = `${percent}%`;
+                document.getElementById('totalTime').textContent = formatTime(audio.duration);
+            } else {
+                document.getElementById('totalTime').textContent = '∞';
+                document.getElementById('progressBar').style.width = '0%';
+            }
+        });
+        document.getElementById('progressContainer').addEventListener('click', function(e) {
+            const rect = this.getBoundingClientRect();
+            const clickX = e.clientX - rect.left;
+            const percent = clickX / rect.width;
+            if (audio.duration && !isNaN(audio.duration)) {
+                audio.currentTime = percent * audio.duration;
+            }
+        });
+        audio.addEventListener('ended', () => {
+            if (repeatMode) {
+                audio.currentTime = 0;
+                audio.play();
+            } else {
+                playNext();
+            }
+        });
+        audio.addEventListener('play', () => {
+            setupVisualizer();
+            renderVisualizer1();
+            renderVisualizer2();
+            document.getElementById("albumCover").classList.add("playing");
+        });
+        audio.addEventListener('pause', () => {
+            document.getElementById("albumCover").classList.remove("playing");
+        });
+        document.getElementById('stopBtn').addEventListener('click', () => {
+            audio.pause();
+            audio.currentTime = 0;
+            document.getElementById("albumCover").classList.remove("playing");
+            document.getElementById('currentTime').textContent = '0:00';
+        });
+        document.getElementById('playPauseBtn').addEventListener('click', () => {
+            if (audio.paused) audio.play();
+            else audio.pause();
+        });
+        document.getElementById('nextBtn').addEventListener('click', () => playNext());
+        document.getElementById('prevBtn').addEventListener('click', () => playPrev());
+        document.getElementById('repeatBtn').addEventListener('click', () => {
+            repeatMode = !repeatMode;
+            document.getElementById('repeatBtn').classList.toggle('btn-primary', repeatMode);
+        });
+        document.getElementById('shuffleBtn').addEventListener('click', () => {
+            shuffleMode = !shuffleMode;
+            document.getElementById('shuffleBtn').classList.toggle('btn-primary', shuffleMode);
+        });
+        // === Cargar canciones ===
+        async function loadSongsList() {
+            playlistTitle.innerHTML = '<i class="fas fa-music me-2"></i>Lista Home';
+            const addButton = document.getElementById('addVideoBtn');
+            if (addButton) addButton.remove();
+            playlistContainer.innerHTML = '<div class="list-group-item text-muted">Cargando...</div>';
+            try {
+                const res = await fetch('@Url.Action("GetMusicFiles", "Music")');
+                if (!res.ok) throw new Error('Error en la respuesta del servidor');
+                songs = await res.json();
+                playlistContainer.innerHTML = '';
+                if (songs.length === 0) {
+                    playlistContainer.innerHTML = '<div class="list-group-item text-muted">No hay canciones disponibles.</div>';
+                } else {
+                    songs.forEach((song, index) => {
+                        const li = document.createElement('button');
+                        li.className = 'list-group-item list-group-item-action';
+                        li.textContent = song.name;
+                        li.onclick = () => playSong(index);
+                        playlistContainer.appendChild(li);
+                    });
+                }
+            } catch (error) {
+                console.error('Error al cargar canciones:', error);
+                playlistContainer.innerHTML = '<div class="list-group-item text-danger">⚠️ No se pudo cargar la lista de música.</div>';
+            }
+        }
+        function playSong(index) {
+            currentIndex = index;
+            const song = songs[index];
+            audio.src = '@Url.Content("~/music/")' + song.fileName;
+            audio.play();
+            document.getElementById('currentSongTitle').textContent = song.name;
+            document.getElementById('currentSongArtist').textContent = '-';
+            document.getElementById('currentTime').textContent = '0:00';
+            document.getElementById('totalTime').textContent = '0:00';
+            document.getElementById('progressBar').style.width = '0%';
+        }
+        function playNext() {
+            if (shuffleMode) currentIndex = Math.floor(Math.random() * songs.length);
+            else currentIndex = (currentIndex + 1) % songs.length;
+            playSong(currentIndex);
+        }
+        function playPrev() {
+            if (shuffleMode) currentIndex = Math.floor(Math.random() * songs.length);
+            else currentIndex = (currentIndex - 1 + songs.length) % songs.length;
+            playSong(currentIndex);
+        }
+        // === Radios ===
+        function loadRadiosList() {
+            playlistTitle.innerHTML = '<i class="fas fa-broadcast-tower me-2"></i>Radios Disponibles';
+            const addButton = document.getElementById('addVideoBtn');
+            if (addButton) addButton.remove();
+            playlistContainer.innerHTML = '';
+            radios.forEach((radio) => {
+                const li = document.createElement('button');
+                li.className = 'list-group-item list-group-item-action';
+                li.textContent = radio.name;
+                li.onclick = () => {
+                    audio.pause();
+                    radioPlayer.src = radio.url.trim();
+                    radioPlayer.play();
+                    document.getElementById('currentSongTitle').textContent = radio.name;
+                    document.getElementById('currentSongArtist').textContent = 'Radio en línea';
+                    document.getElementById('currentTime').textContent = '0:00';
+                    document.getElementById('totalTime').textContent = '∞';
+                    document.getElementById('progressBar').style.width = '0%';
+                };
+                playlistContainer.appendChild(li);
+            });
+        }
+        // === Videos ===
+        function loadVideosList() {
+            playlistTitle.innerHTML = '<i class="fab fa-youtube me-2"></i>Videos de YouTube';
+            let addButton = document.getElementById('addVideoBtn');
+            if (!addButton) {
+                addButton = document.createElement('button');
+                addButton.id = 'addVideoBtn';
+                addButton.className = 'btn btn-sm btn-outline-primary ms-2';
+                addButton.innerHTML = '<i class="fas fa-plus"></i> Agregar Enlace';
+                addButton.onclick = () => {
+                    document.getElementById('videoUrlInput').value = '';
+                    const modal = new bootstrap.Modal(document.getElementById('addVideoModal'));
+                    modal.show();
+                };
+                playlistTitle.appendChild(addButton);
+            }
+            if (!youtubePlayer && typeof YT !== 'undefined') createYouTubePlayer();
+            playlistContainer.innerHTML = '';
+            if (videoPlaylist.length === 0) {
+                playlistContainer.innerHTML = '<div class="list-group-item text-muted">No hay videos. Haz clic en "Agregar Enlace".</div>';
+            } else {
+                videoPlaylist.forEach((item, index) => {
+                    if (item.type === 'header') {
+                        const headerEl = document.createElement('div');
+                        headerEl.className = 'list-group-item cliente-header';
+                        headerEl.textContent = `Nombre: ${item.cliente}`;
+                        playlistContainer.appendChild(headerEl);
+                    } else {
+                        const li = document.createElement('div');
+                        li.className = 'list-group-item video-item';
+                        const titleSpan = document.createElement('span');
+                        titleSpan.className = 'video-title';
+                        titleSpan.textContent = item.title || 'Video sin título';
+                        titleSpan.style.color = '#fff';
+                        titleSpan.onclick = () => playVideoByIndex(index);
+                        titleSpan.style.cursor = 'pointer';
+                        const removeBtn = document.createElement('button');
+                        removeBtn.className = 'btn-remove-video';
+                        removeBtn.innerHTML = '🗑️';
+                        removeBtn.onclick = (e) => {
+                            e.stopPropagation();
+                            document.getElementById('deleteVideoTitle').textContent = item.title || 'Video sin título';
+                            window.tempDeleteIndex = index;
+                            new bootstrap.Modal(document.getElementById('confirmDeleteVideoModal')).show();
+                        };
+                        li.appendChild(titleSpan);
+                        li.appendChild(removeBtn);
+                        playlistContainer.appendChild(li);
+                    }
+                });
+            }
+        }
+
+        // === Limpiar lista de videos ===
+        document.getElementById('clearVideoListBtn').addEventListener('click', () => {
+            if (confirm('¿Deseas limpiar toda la lista de videos?')) {
+                videoPlaylist = [];
+                loadVideosList();
+                if (youtubePlayer) youtubePlayer.stopVideo();
+                document.getElementById('currentVideoTitle').textContent = 'Selecciona un video';
+            }
+        });
+
+        // === Visualizar en PIP ===
+        function clientePlaylist_visualizarVideo(videoId) {
+            const iframe = document.getElementById('previewIframe');
+            iframe.src = `https://www.youtube.com/embed/${videoId}?autoplay=1&mute=1`;
+            const modal = new bootstrap.Modal(document.getElementById('videoPreviewModal'));
+            modal.show();
+        }
+
+        // === Eliminar reproducción al cerrar modal PIP ===
+        document.getElementById('videoPreviewModal').addEventListener('hidden.bs.modal', function () {
+            document.getElementById('previewIframe').src = '';
+        });
+
+        // === Guardar playlist SIN alert ===
+        function iniciarPlaylist() {
+            const nombre = document.getElementById('nombreClienteInput').value?.trim();
+            if (!nombre || clientePlaylist_items.length === 0) {
+                alert('Ingresa un nombre y al menos un video.');
+                return;
+            }
+            videoPlaylist.push({ type: 'header', cliente: nombre.toUpperCase() });
+            clientePlaylist_items.forEach(item => {
+                if (item.tipo === 'youtube') {
+                    videoPlaylist.push({ videoId: item.id, title: item.titulo });
+                }
+            });
+            loadVideosList();
+            bootstrap.Modal.getInstance(document.getElementById('clientePlaylistModal')).hide();
+            clientePlaylist_items = [];
+            document.getElementById('nombreClienteInput').value = '';
+            document.getElementById('playlistPreview').innerHTML = '';
+            // ✅ Ningún alert() adicional
+        }
+
+        // === Agregar video manualmente ===
+        document.getElementById('addVideoConfirmBtn').addEventListener('click', async () => {
+            const url = document.getElementById('videoUrlInput').value.trim();
+            if (!url) {
+                alert('Por favor, ingresa una URL.');
+                return;
+            }
+            const videoId = getYouTubeVideoId(url);
+            if (!videoId) {
+                alert('URL de YouTube no válida.');
+                return;
+            }
+            const title = await getYouTubeTitle(videoId);
+            videoPlaylist.push({ title: title || `Video ${videoPlaylist.length + 1}`, videoId: videoId });
+            loadVideosList();
+            playVideoByIndex(videoPlaylist.length - 1);
+            bootstrap.Modal.getInstance(document.getElementById('addVideoModal')).hide();
+        });
+
+        // === Eliminar video ===
+        document.getElementById('confirmDeleteVideoBtn').addEventListener('click', () => {
+            const index = window.tempDeleteIndex;
+            if (index !== undefined && index >= 0 && index < videoPlaylist.length) {
+                videoPlaylist.splice(index, 1);
+                if (currentVideoIndex >= videoPlaylist.length) {
+                    currentVideoIndex = Math.max(0, videoPlaylist.length - 1);
+                }
+                loadVideosList();
+                if (videoPlaylist.length > 0) {
+                    playVideoByIndex(currentVideoIndex);
+                } else {
+                    if (youtubePlayer) youtubePlayer.stopVideo();
+                    document.getElementById('currentVideoTitle').textContent = 'Selecciona un video';
+                }
+            }
+            bootstrap.Modal.getInstance(document.getElementById('confirmDeleteVideoModal')).hide();
+        });
+
+        document.getElementById('videoNextBtn').addEventListener('click', () => {
+            if (videoPlaylist.length > 1) playNextVideo();
+            else if (videoPlaylist.length === 1 && youtubePlayer) youtubePlayer.playVideo();
+        });
+        document.getElementById('videoPrevBtn').addEventListener('click', playPrevVideo);
+        document.getElementById('videoRepeatBtn').addEventListener('click', () => {
+            videoRepeatMode = !videoRepeatMode;
+            document.getElementById('videoRepeatBtn').classList.toggle('btn-primary', videoRepeatMode);
+        });
+
+        // === Cambio de pestañas ===
+        document.querySelectorAll('#playerTabs .nav-link').forEach(tab => {
+            tab.addEventListener('shown.bs.tab', () => {
+                if (tab.id === 'music-tab') loadSongsList();
+                else if (tab.id === 'radio-tab') loadRadiosList();
+                else if (tab.id === 'tv-tab') loadTvList();
+                else if (tab.id === 'videos-tab') loadVideosList();
+                else if (tab.id === 'local-music-tab') {
+                    if (localFiles.length > 0) renderLocalFileList();
+                    else {
+                        playlistTitle.innerHTML = '<i class="fas fa-folder-open me-2"></i>Mi Música';
+                        const addButton = document.getElementById('addVideoBtn');
+                        if (addButton) addButton.remove();
+                        playlistContainer.innerHTML = '<div class="list-group-item text-muted">Haz clic en "Seleccionar archivos" para comenzar.</div>';
+                    }
+                }
+                else if (tab.id === 'local-video-tab') {
+                    if (localVideoFiles.length > 0) renderLocalVideoFileList();
+                    else {
+                        playlistTitle.innerHTML = '<i class="fas fa-video me-2"></i>Mis Videos';
+                        const addButton = document.getElementById('addVideoBtn');
+                        if (addButton) addButton.remove();
+                        playlistContainer.innerHTML = '<div class="list-group-item text-muted">Haz clic en "Seleccionar videos" para comenzar.</div>';
+                    }
+                }
+                else if (tab.id === 'vignettes-tab') {
+                    loadVignettesList();
+                }
+            });
+        });
+
+        // === Volumen ===
+        document.getElementById('volumeSlider').addEventListener('input', (e) => {
+            const vol = e.target.value / 100;
+            audio.volume = vol;
+            radioPlayer.volume = vol;
+            localAudio.volume = vol;
+            originalVolume = vol;
+        });
+
+        // === Viñetas ===
+        document.getElementById('toggleVignettesBtn').addEventListener('click', () => {
+            if (vignettesActive) {
+                stopVignettesSystem();
+            } else {
+                if (vignettes.length === 0) {
+                    alert('No hay viñetas para reproducir.');
+                    return;
+                }
+                startVignettesSystem();
+            }
+        });
+
+        // === Play Clientes ===
+        let clientePlaylist_items = [];
+        function clientePlaylist_cargarInterfazTipo() {
+            const tipo = document.getElementById('tipoContenido').value;
+            const contenedor = document.getElementById('contenidoSelector');
+            if (tipo === 'youtube') {
+                contenedor.innerHTML = `
+                    <div class="mb-3">
+                        <label>Búsqueda en YouTube</label>
+                        <div class="input-group">
+                            <input type="text" id="youtubeBusqueda" class="form-control" placeholder="Ej: Vicente Fernández">
+                            <button class="btn btn-outline-primary" onclick="clientePlaylist_buscarYouTube()">Buscar</button>
+                        </div>
+                    </div>
+                    <div id="resultadosYouTube" class="mt-2 resultados-scroll"></div>
+                `;
+            } else if (tipo === 'local') {
+                contenedor.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Cargando pistas...</div>';
+                fetch('/Music/ObtenerPistasLocales')
+                    .then(r => r.json())
+                    .then(pistas => {
+                        if (pistas.length === 0) {
+                            contenedor.innerHTML = '<div class="alert alert-warning">No hay pistas locales disponibles.</div>';
+                            return;
+                        }
+                        let html = '<h6>Selecciona pistas:</h6><div class="row">';
+                        pistas.forEach(p => {
+                            html += `
+                                <div class="col-md-6 mb-2">
+                                    <button class="btn btn-outline-secondary w-100 text-start"
+                                            onclick="clientePlaylist_agregarPistaLocal('${p.nombre.replace(/'/g, "\\'")}', '${p.url}')">
+                                        🎵 ${p.nombre}
+                                    </button>
+                                </div>`;
+                        });
+                        html += '</div>';
+                        contenedor.innerHTML = html;
+                    })
+                    .catch(() => {
+                        contenedor.innerHTML = '<div class="alert alert-danger">Error al cargar pistas locales.</div>';
+                    });
+            }
+        }
+        function clientePlaylist_buscarYouTube() {
+            const query = document.getElementById('youtubeBusqueda').value?.trim();
+            if (!query) return;
+            const API_KEY = 'AIzaSyBMeD66gIoBkmK1mLb34XbVWiKh0wbPR7E';
+            const maxResults = 15; // Aumentado a 15
+            const url = `https://www.googleapis.com/youtube/v3/search?part=snippet&q=${encodeURIComponent(query)}&type=video&maxResults=${maxResults}&key=${API_KEY}`;
+            const resultadosDiv = document.getElementById('resultadosYouTube');
+            resultadosDiv.innerHTML = '<div class="text-center"><i class="fas fa-spinner fa-spin"></i> Buscando...</div>';
+            fetch(url)
+                .then(res => res.json())
+                .then(data => {
+                    resultadosDiv.innerHTML = '<h6>Resultados:</h6>';
+                    if (!data.items || data.items.length === 0) {
+                        resultadosDiv.innerHTML += '<div class="text-muted">No se encontraron videos.</div>';
+                        return;
+                    }
+                    data.items.forEach(item => {
+                        const videoId = item.id.videoId;
+                        const title = item.snippet.title;
+                        const thumb = item.snippet.thumbnails.default.url;
+                        resultadosDiv.innerHTML += `
+                            <div class="d-flex align-items-center mb-2 p-2 border rounded">
+                                <img src="${thumb}" width="60" class="me-2">
+                                <div>
+                                    <div><strong>${title}</strong></div>
+                                    <div class="mt-1">
+                                        <button class="btn btn-sm btn-outline-success me-1"
+                                                onclick="clientePlaylist_agregarVideoYouTube('${videoId}', \`${title.replace(/`/g, "'")}\`)">
+                                            Agregar a playlist
+                                        </button>
+                                        <button class="btn btn-sm btn-outline-info"
+                                                onclick="clientePlaylist_visualizarVideo('${videoId}')">
+                                            Visualizar
+                                        </button>
+                                    </div>
+                                </div>
+                            </div>`;
+                    });
+                })
+                .catch(err => {
+                    console.error('Error en búsqueda YouTube:', err);
+                    resultadosDiv.innerHTML = '<div class="text-danger">Error. Verifica tu API Key.</div>';
+                });
+        }
+        function clientePlaylist_agregarVideoYouTube(videoId, title) {
+            clientePlaylist_items.push({ tipo: 'youtube', id: videoId, titulo: title });
+            clientePlaylist_actualizarPreview();
+        }
+        function clientePlaylist_agregarPistaLocal(nombre, url) {
+            clientePlaylist_items.push({ tipo: 'local', url: url, titulo: nombre });
+            clientePlaylist_actualizarPreview();
+        }
+        function clientePlaylist_actualizarPreview() {
+            const lista = document.getElementById('playlistPreview');
+            lista.innerHTML = '';
+            const nombre = document.getElementById('nombreClienteInput').value?.trim();
+            if (nombre) {
+                const clienteItem = document.createElement('li');
+                clienteItem.className = 'list-group-item fw-bold text-uppercase';
+                clienteItem.textContent = nombre;
+                lista.appendChild(clienteItem);
+            }
+            clientePlaylist_items.forEach((item, index) => {
+                const li = document.createElement('li');
+                li.className = 'list-group-item d-flex justify-content-between align-items-center';
+                li.textContent = item.titulo;
+                const btnEliminar = document.createElement('button');
+                btnEliminar.className = 'btn btn-sm btn-outline-danger ms-2';
+                btnEliminar.innerHTML = '<i class="fas fa-trash"></i>';
+                btnEliminar.onclick = () => {
+                    clientePlaylist_items.splice(index, 1);
+                    clientePlaylist_actualizarPreview();
+                };
+                li.appendChild(btnEliminar);
+                lista.appendChild(li);
+            });
+        }
+
+        // === Limpiar modal cada vez que se abre ===
+        document.getElementById('clientePlaylistModal').addEventListener('show.bs.modal', function () {
+            document.getElementById('nombreClienteInput').value = '';
+            document.getElementById('playlistPreview').innerHTML = '';
+            document.getElementById('resultadosYouTube').innerHTML = '';
+            document.getElementById('youtubeBusqueda').value = '';
+            clientePlaylist_items = [];
+            clientePlaylist_cargarInterfazTipo();
+        });
+
+        document.getElementById('tipoContenido')?.addEventListener('change', clientePlaylist_cargarInterfazTipo);
+        clientePlaylist_cargarInterfazTipo();
+
+        // === Inicializar ===
+        loadSongsList();
+
+
+        function createHeartRain() {
+            // Eliminar lluvia anterior si existe
+            const existing = document.getElementById('heart-rain-container');
+            if (existing) existing.remove();
+
+            const container = document.createElement('div');
+            container.id = 'heart-rain-container';
+            container.className = 'heart-rain';
+            document.body.appendChild(container);
+
+            const count = 30 + Math.floor(Math.random() * 20); // entre 30 y 50 corazones
+            const duration = 5000; // 5 segundos
+
+            for (let i = 0; i < count; i++) {
+                const heart = document.createElement('div');
+                heart.className = 'heart';
+                heart.innerHTML = '❤️';
+                heart.style.left = `${Math.random() * 100}%`;
+                heart.style.fontSize = `${16 + Math.random() * 12}px`;
+                heart.style.animationDuration = `${3 + Math.random() * 4}s`; // entre 3 y 7s
+                heart.style.animationDelay = `${Math.random() * 0.5}s`;
+                container.appendChild(heart);
+            }
+
+            // Eliminar el contenedor después de 5 segundos
+            setTimeout(() => {
+                if (container.parentNode) {
+                    container.parentNode.removeChild(container);
+                }
+            }, duration);
+        }
+    </script>
+}

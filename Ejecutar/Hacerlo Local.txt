@@ -1,0 +1,12 @@
+
+*** Publicar la app como self-contained, ejecuta el siguiente comando:
+	dotnet publish -c Release -r win-x64 --self-contained true -o USBApp
+*** La carpeta de salida es relativa a tu proyecto:
+	D:\YARID\PROYECTOS\MUSICA_Web\MusicWebPlayer3\USBApp
+
+1 - Abre la carpeta USBApp.
+2 - Haz doble clic en MusicWebPlayer3.exe.
+3 - La aplicación arrancará y verás un mensaje en consola:
+	Now listening on: http://localhost:5000
+4 - Abre tu navegador y visita:
+	http://localhost:5000

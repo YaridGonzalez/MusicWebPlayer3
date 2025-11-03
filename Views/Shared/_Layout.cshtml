@@ -1,0 +1,155 @@
+﻿<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MusicWebPlayer</title>
+    <script type="importmap"></script>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <link rel="stylesheet" href="~/css/site.css" asp-append-version="true" />
+    <link rel="stylesheet" href="~/MusicWebPlayer3.styles.css" asp-append-version="true" />
+
+    <style>
+        /* === Navbar Compacta === */
+        .navbar {
+            padding: 0.3rem 1rem;
+            min-height: 40px;
+            background-color: #121317;
+        }
+
+        .navbar-brand, .navbar-nav .nav-link {
+            color: #fff !important;
+        }
+
+        .navbar-brand {
+            font-size: 1.1rem;
+        }
+
+        .navbar-nav .nav-link {
+            padding-top: 0.25rem;
+            padding-bottom: 0.25rem;
+            font-size: 0.95rem;
+        }
+
+        /* === Footer === */
+        footer.footer {
+            color: white;
+            text-align: right;
+            padding: 0.5rem 0;
+        }
+
+            footer.footer a {
+                color: white;
+                text-decoration: underline;
+            }
+
+        /* === Botón "Play Clientes" - estilo limpio con hover tipo moneda === */
+        .nav-link.coin-button {
+            color: #000 !important;
+            background: transparent !important;
+            padding: 0.25rem 0.5rem !important;
+            border-radius: 20px;
+            transition: all 0.25s ease;
+            font-weight: normal;
+            box-shadow: none;
+            text-decoration: none !important;
+        }
+
+        .coin-icon {
+            color: #ffd700 !important;
+        }
+
+        .nav-link.coin-button:hover {
+            background: linear-gradient(145deg, #fff9c4, #ffecb3) !important;
+            color: #333 !important;
+            font-weight: bold;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.25);
+            transform: translateY(-1px);
+        }
+
+            .nav-link.coin-button:hover .coin-icon {
+                text-shadow: 0 1px 2px rgba(0,0,0,0.3);
+            }
+        /* Forzar color negro en la preview de la playlist del modal */
+        #playlistPreview {
+            color: #000 !important;
+        }
+
+            #playlistPreview .list-group-item {
+                color: #000 !important;
+                background-color: transparent !important;
+                border-color: #dee2e6 !important; /* borde gris claro */
+            }
+
+                /* Nombre del cliente: negrita, mayúsculas, negro */
+                #playlistPreview .list-group-item.fw-bold.text-uppercase {
+                    color: #000 !important;
+                    font-weight: bold !important;
+                }
+    </style>
+</head>
+<body>
+    <header>
+        <nav class="navbar navbar-expand-sm navbar-toggleable-sm navbar-dark border-bottom box-shadow mb-3">
+            <div class="container-fluid">
+                <a class="navbar-brand" asp-area="" asp-controller="Home" asp-action="Index">MusicWebPlayer</a>
+                <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target=".navbar-collapse" aria-controls="navbarSupportedContent"
+                        aria-expanded="false" aria-label="Toggle navigation">
+                    <span class="navbar-toggler-icon"></span>
+                </button>
+                <div class="navbar-collapse collapse d-sm-inline-flex justify-content-between">
+                    <!-- Enlaces principales (izquierda) -->
+                    <ul class="navbar-nav">
+                        <li class="nav-item">
+                            <a class="nav-link" asp-area="" asp-controller="Home" asp-action="Index">
+                                <i class="fas fa-home me-1"></i>Inicio
+                            </a>
+                        </li>
+
+                        @{
+                            var controller = ViewContext.RouteData.Values["controller"]?.ToString();
+                            var action = ViewContext.RouteData.Values["action"]?.ToString();
+                            bool isMusicIndex = (controller == "Music" && action == "Index");
+                            bool showReproductorLink = !isMusicIndex;
+                        }
+
+                        @if (showReproductorLink)
+                        {
+                            <li class="nav-item">
+                                <a class="nav-link" asp-area="" asp-controller="Music" asp-action="Access">
+                                    <i class="fas fa-music me-1"></i>Reproductor
+                                </a>
+                            </li>
+                        }
+                    </ul>
+
+                    <!-- Botón "Play Clientes" (solo en Music/Index) -->
+                    @if (isMusicIndex)
+                    {
+                        <ul class="navbar-nav">
+                            <li class="nav-item">
+@*                                 <a class="nav-link coin-button" href="javascript:void(0);" id="btnPlayClientes">
+                                    <i class="fas fa-coins me-1 coin-icon"></i>Play Clientes
+                                </a> *@
+                            </li>
+                        </ul>
+                    }
+                </div>
+            </div>
+        </nav>
+    </header>
+
+    <div class="container">
+        <main role="main" class="pb-3">
+            @RenderBody()
+        </main>
+    </div>
+
+    <script src="~/lib/jquery/dist/jquery.min.js"></script>
+    <script src="~/lib/bootstrap/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="~/js/site.js" asp-append-version="true"></script>
+
+    @await RenderSectionAsync("Scripts", required: false)
+</body>
+</html>

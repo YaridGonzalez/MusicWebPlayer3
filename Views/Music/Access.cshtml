@@ -1,0 +1,178 @@
+﻿@{
+    ViewData["Title"] = "Acceso al Reproductor";
+    Layout = null; // 👈 Esto es clave: NO usar el layout
+}
+
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>@ViewData["Title"] - MusicWebPlayer</title>
+    <link rel="stylesheet" href="~/lib/bootstrap/dist/css/bootstrap.min.css" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css" />
+    <style>
+        body {
+            background: linear-gradient(-45deg, #0b0c10, #1f3b73, #121317, #202a44);
+            background-size: 400% 400%;
+            animation: gradientShift 15s ease infinite;
+            color: #fff;
+            font-family: 'Roboto', sans-serif;
+            margin: 0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        @@keyframes gradientShift {
+            0% {
+                background-position: 0% 50%;
+            }
+
+            50% {
+                background-position: 100% 50%;
+            }
+
+            100% {
+                background-position: 0% 50%;
+            }
+        }
+
+        .access-card {
+            background: rgba(18, 20, 30, 0.9);
+            border: 1px solid rgba(0, 123, 255, 0.3);
+            box-shadow: 0 0 25px rgba(0, 123, 255, 0.4);
+            border-radius: 16px;
+            padding: 2.5rem;
+            max-width: 420px;
+            width: 100%;
+            backdrop-filter: blur(8px);
+            animation: fadeIn 0.8s ease-out;
+        }
+
+        @@keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(-20px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .access-icon {
+            font-size: 3.2rem;
+            margin-bottom: 1.2rem;
+            color: #4fc3f7;
+            text-shadow: 0 0 15px rgba(79, 195, 247, 0.6);
+        }
+
+        .access-card h4 {
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            letter-spacing: 0.5px;
+        }
+
+        .access-card p {
+            color: #a0aec0;
+            margin-bottom: 1.8rem;
+            font-size: 0.95rem;
+        }
+
+        .form-control {
+            background: rgba(30, 30, 46, 0.7);
+            border: 1px solid rgba(0, 123, 255, 0.4);
+            color: #e2e8f0;
+            padding: 0.65rem 1rem;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .form-control:focus {
+                background: rgba(30, 30, 46, 0.9);
+                border-color: #4fc3f7;
+                box-shadow: 0 0 0 0.25rem rgba(79, 195, 247, 0.25);
+                outline: none;
+            }
+
+            .form-control::placeholder {
+                color: #64748b;
+            }
+
+        .btn-success {
+            background: linear-gradient(135deg, #0d6efd, #00c6ff);
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+        }
+
+            .btn-success:hover {
+                background: linear-gradient(135deg, #0b5ed7, #00a8cc);
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(0, 198, 255, 0.4);
+            }
+
+        .btn-secondary {
+            background: rgba(108, 117, 125, 0.8);
+            border: none;
+            padding: 0.75rem;
+            font-weight: 600;
+            border-radius: 10px;
+            transition: all 0.3s ease;
+            color: #fff;
+        }
+
+            .btn-secondary:hover {
+                background: rgba(108, 117, 125, 1);
+                transform: translateY(-2px);
+                box-shadow: 0 4px 12px rgba(108, 117, 125, 0.4);
+            }
+
+        .text-danger {
+            font-size: 0.875rem;
+            margin-top: 0.4rem;
+            display: block;
+        }
+    </style>
+</head>
+<body>
+    <div class="access-card">
+        <div class="text-center">
+            <div class="access-icon">
+                <i class="fas fa-key"></i>
+            </div>
+            <h4>🔐 Acceso al Reproductor</h4>
+            <p>Ingresa la palabra mágica para continuar</p>
+        </div>
+
+        <form asp-action="VerifyAccess" method="post">
+            <div class="mb-3">
+                <input type="password"
+                       name="magicWord"
+                       class="form-control"
+                       placeholder="••••••"
+                       autocomplete="off"
+                       required />
+                <span class="text-danger">@Html.ValidationMessage("magicWord")</span>
+            </div>
+
+            <div class="d-grid">
+                <button type="submit" class="btn btn-success">
+                    <i class="fas fa-unlock-alt me-2"></i>Desbloquear
+                </button>
+            </div>
+
+            <div class="d-grid mt-3">
+                <a href="~/Home/Index" class="btn btn-secondary">
+                    <i class="fas fa-times me-2"></i>Cancelar
+                </a>
+            </div>
+        </form>
+    </div>
+</body>
+</html>
